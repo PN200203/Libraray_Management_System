@@ -1,0 +1,425 @@
+### Library Management System API Tests
+### Use with VS Code REST Client extension or import into Postman/Thunder Client
+
+@baseUrl = http://localhost:5000/api
+@librarianEmail = librarian@library.com
+@librarianPassword = librarian123
+@memberEmail = rohith@markanthony.com
+@memberPassword = password123
+
+# ─── Variables (fill after login) ─────────────────────────────────────────────
+@librarianToken = PASTE_LIBRARIAN_TOKEN_HERE
+@memberToken = PASTE_MEMBER_TOKEN_HERE
+@refreshToken = PASTE_REFRESH_TOKEN_HERE
+@bookId = 1
+@memberId = 2
+
+# =============================================================================
+# 1. HEALTH CHECK
+# =============================================================================
+
+### 1.1 API Health Check
+GET http://localhost:5000/
+Content-Type: application/json
+
+###
+
+### 1.2 API Overview
+GET {{baseUrl}}
+Content-Type: application/json
+
+###
+
+# =============================================================================
+# 2. AUTHENTICATION
+# =============================================================================
+
+### 2.1 Register a new member
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Rohith Kumar",
+  "email": "{{memberEmail}}",
+  "password": "{{memberPassword}}"
+}
+
+###
+
+### 2.2 Register - Validation: Missing required fields
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Te",
+  "email": "not-an-email",
+  "password": "123"
+}
+
+###
+
+### 2.3 Register - Validation: Duplicate email
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Another User",
+  "email": "{{memberEmail}}",
+  "password": "password123"
+}
+
+###
+
+### 2.4 Register - Cannot register as librarian
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Hacker",
+  "email": "hacker@test.com",
+  "password": "password123",
+  "role": "librarian"
+}
+
+###
+
+### 2.5 Login as Librarian
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{librarianEmail}}",
+  "password": "{{librarianPassword}}"
+}
+
+###
+
+### 2.6 Login as Member
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{memberEmail}}",
+  "password": "{{memberPassword}}"
+}
+
+###
+
+### 2.7 Login - Invalid credentials
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "wrong@email.com",
+  "password": "wrongpassword"
+}
+
+###
+
+### 2.8 Refresh Access Token (Bonus)
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+
+### 2.9 Logout
+POST {{baseUrl}}/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+
+# =============================================================================
+# 3. BOOKS - LIBRARIAN OPERATIONS
+# =============================================================================
+
+### 3.1 Get All Books (Librarian sees all)
+GET {{baseUrl}}/books
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.2 Get All Books with Pagination
+GET {{baseUrl}}/books?page=1&limit=5
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.3 Get All Books - Search by title
+GET {{baseUrl}}/books?search=clean
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.4 Get All Books - Search by author
+GET {{baseUrl}}/books?search=martin
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.5 Get All Books - Filter by category
+GET {{baseUrl}}/books?category=Technology
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.6 Get All Books - Combined filters
+GET {{baseUrl}}/books?search=code&category=Technology&page=1&limit=5
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.7 Get Book by ID (Librarian only)
+GET {{baseUrl}}/books/{{bookId}}
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.8 Get Book - Invalid ID
+GET {{baseUrl}}/books/99999
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 3.9 Add a New Book
+POST {{baseUrl}}/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Design Patterns",
+  "author": "Gang of Four",
+  "isbn": "978-0-20-163361-5",
+  "category": "Technology",
+  "quantity": 3
+}
+
+###
+
+### 3.10 Add Book - Validation: Negative quantity
+POST {{baseUrl}}/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Bad Book",
+  "author": "Bad Author",
+  "isbn": "978-0-00-000000-0",
+  "category": "Test",
+  "quantity": -5
+}
+
+###
+
+### 3.11 Add Book - Duplicate ISBN
+POST {{baseUrl}}/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Duplicate Book",
+  "author": "Some Author",
+  "isbn": "978-0-13-235088-4",
+  "category": "Technology",
+  "quantity": 1
+}
+
+###
+
+### 3.12 Update a Book
+PUT {{baseUrl}}/books/{{bookId}}
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "The Great Gatsby (Revised Edition)",
+  "quantity": 8
+}
+
+###
+
+### 3.13 Update Book - Not Found
+PUT {{baseUrl}}/books/99999
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Ghost Book"
+}
+
+###
+
+### 3.14 Delete a Book
+DELETE {{baseUrl}}/books/{{bookId}}
+Authorization: Bearer {{librarianToken}}
+
+###
+
+# =============================================================================
+# 4. BOOKS - MEMBER OPERATIONS
+# =============================================================================
+
+### 4.1 Get All Books (Member sees only available)
+GET {{baseUrl}}/books
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 4.2 Get All Books - Member with search
+GET {{baseUrl}}/books?search=sapiens
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 4.3 Member tries to get book by ID (Should be 403)
+GET {{baseUrl}}/books/{{bookId}}
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 4.4 Member tries to add a book (Should be 403)
+POST {{baseUrl}}/books
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "title": "Unauthorized Book",
+  "author": "Hacker",
+  "isbn": "000-0-00-000000-0",
+  "category": "Test",
+  "quantity": 1
+}
+
+###
+
+### 4.5 Member tries to delete a book (Should be 403)
+DELETE {{baseUrl}}/books/1
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 4.6 Borrow a Book
+POST {{baseUrl}}/books/2/borrow
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 4.7 Borrow same book twice (Should be 409)
+POST {{baseUrl}}/books/2/borrow
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 4.8 Librarian tries to borrow (Should be 403)
+POST {{baseUrl}}/books/2/borrow
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 4.9 Return a Book
+POST {{baseUrl}}/books/2/return
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 4.10 Return book not borrowed (Should be 409)
+POST {{baseUrl}}/books/3/return
+Authorization: Bearer {{memberToken}}
+
+###
+
+# =============================================================================
+# 5. MEMBERS - LIBRARIAN OPERATIONS
+# =============================================================================
+
+### 5.1 Get All Members (Librarian only)
+GET {{baseUrl}}/members
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 5.2 Get Members with Pagination
+GET {{baseUrl}}/members?page=1&limit=5
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 5.3 Member tries to get all members (Should be 403)
+GET {{baseUrl}}/members
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 5.4 Delete a Member
+DELETE {{baseUrl}}/members/{{memberId}}
+Authorization: Bearer {{librarianToken}}
+
+###
+
+### 5.5 Delete - Member not found
+DELETE {{baseUrl}}/members/99999
+Authorization: Bearer {{librarianToken}}
+
+###
+
+# =============================================================================
+# 6. MY BORROWED BOOKS - MEMBER
+# =============================================================================
+
+### 6.1 Get My Borrowed Books (all)
+GET {{baseUrl}}/members/me/books
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 6.2 Get My Borrowed Books - Active only
+GET {{baseUrl}}/members/me/books?status=active
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 6.3 Get My Borrowed Books - Returned only
+GET {{baseUrl}}/members/me/books?status=returned
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 6.4 Get My Borrowed Books with Pagination
+GET {{baseUrl}}/members/me/books?page=1&limit=5
+Authorization: Bearer {{memberToken}}
+
+###
+
+### 6.5 Librarian tries to access my books (Should be 403)
+GET {{baseUrl}}/members/me/books
+Authorization: Bearer {{librarianToken}}
+
+###
+
+# =============================================================================
+# 7. EDGE CASES
+# =============================================================================
+
+### 7.1 No auth token (Should be 401)
+GET {{baseUrl}}/books
+
+###
+
+### 7.2 Invalid token (Should be 401)
+GET {{baseUrl}}/books
+Authorization: Bearer invalidtoken123
+
+###
+
+### 7.3 Invalid book ID format
+GET {{baseUrl}}/books/abc
+Authorization: Bearer {{librarianToken}}
+
+###
