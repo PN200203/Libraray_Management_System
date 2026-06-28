@@ -73,7 +73,7 @@ const createTables = async () => {
     console.log('\n🎉 Database migration completed successfully!');
     process.exit(0);
   } catch (err) {
-    console.error('❌ Migration failed:', err.message);
+    console.error(err);
     process.exit(1);
   }
 };
